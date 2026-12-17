@@ -52,9 +52,9 @@ previewed in a table with these columns:</p>
 if it matched and is otherwise ready.</li>
 <li><b>Original Name</b> &mdash; the current file name, with the part(s)
 that matched the regex highlighted.</li>
-<li><b>Matches Found</b> &mdash; one text box per capture group, pre-filled
-with the exact text that group matched in this file. Each box also has an
-optional <i>transform</i> (see below) and a <b>-&gt;</b> button.</li>
+<li><b>Matches Found</b> &mdash; one text box per numbered capture from the
+first regex match. Hover over the capture label to see the original captured
+text. Use the box to enter a transform and the <b>-&gt;</b> button to copy it.</li>
 <li><b>New Name</b> &mdash; the resulting file name after applying the
 format and any transforms.</li>
 <li><b>Status</b> &mdash; explains why a file will or won't be renamed,
@@ -64,30 +64,29 @@ e.g. <code>Ready</code>, <code>No match</code>, <code>Invalid regex</code>,
 </ul>
 
 <h3>Per-capture transforms</h3>
-<p>Each capture's text box accepts an optional
-<b>sed-style substitution</b>: <code>s/pattern/replacement/flags</code>.
-This lets you tweak just that one captured piece before it's inserted into
-the new name, without changing the main regex.</p>
+<p>Use an optional <b>sed-style substitution</b> such as
+<code>s/pattern/replacement/flags</code> to edit a captured value before
+inserting it into the new name with a numbered placeholder such as
+<code>{1}</code>. Named placeholders such as <code>{name}</code> use the
+original captured text.</p>
 <ul>
-<li><code>pattern</code> and <code>replacement</code> are separated by a
-delimiter character (normally <code>/</code>, but any non-space character
-right after the leading <code>s</code> can be used).</li>
-<li><code>pattern</code> is itself a regular expression; the
-<code>replacement</code> can reference its own captures with
-<code>\1</code>, <code>\2</code>, etc.</li>
-<li><b>Flags</b> (after the final delimiter): <code>i</code> = case
-insensitive match, <code>g</code> = replace every occurrence instead of
-just the first.</li>
-<li>Example: typing <code>s/_/ /g</code> in a capture's box replaces every
-underscore in that capture with a space before it's used in the new name.</li>
-<li>Leave the box empty to use the capture unchanged.</li>
+<li>Use a non-space character after the leading <code>s</code> as the
+delimiter. Use the same delimiter after the pattern and the replacement.</li>
+<li>The substitution pattern is a regular expression. Use
+<code>\1</code>, <code>\2</code>, and so on in the replacement to refer to
+groups in that pattern.</li>
+<li>Add <code>i</code> after the final delimiter for case-insensitive
+matching. The substitution replaces every match with or without
+<code>g</code>. For example, <code>s/_/ /</code> replaces every underscore
+in the capture with a space.</li>
+<li>Leave the box empty to use the original captured text. An invalid
+substitution clears the proposed name and shows
+<code>Invalid transform for {n}</code> for the affected capture.</li>
 </ul>
-<p>Editing the transform on the <b>first row</b> automatically copies that
-same transform to the matching capture on every other row, so you can set
-it once for the whole batch. Use the <b>-&gt;</b> button next to any single
-row's box to copy just that row's transform to all the others (useful when
-you've tweaked one row and want to broadcast the change instead of
-starting from row 1).</p>
+<p>Editing a transform updates that capture for the current row. Click
+the adjacent <b>-&gt;</b> button to copy it to the same numbered capture
+in every other row that has one. The preview updates as you edit or copy
+transforms.</p>
 
 <h3>Renaming</h3>
 <p>Click <b>Rename Files</b> to apply the rename to every checked file
@@ -103,44 +102,77 @@ up online via the <a href="https://www.tvmaze.com/api">TVmaze</a> API
 
 <ol>
 <li><b>Folder</b> &mdash; click <i>Browse...</i> to choose the folder
-containing the episode files to rename.</li>
+containing the episode files to rename. The table lists files directly in
+that folder in filename order. Each row starts on <code>(Skip this file)</code>
+when you choose a folder, even if episodes are already loaded.</li>
 <li><b>Search for Show...</b> &mdash; opens a dialog where you type the
-show's name and press Search (or Enter). Results come from TVmaze; pick
-the correct show from the list and click OK.</li>
-<li><b>Season</b> &mdash; once a show is selected, its available seasons
-are loaded into this dropdown. Choosing a season loads that season's
-episode list from TVmaze.</li>
-<li><b>Format</b> &mdash; the template used to build each new file name.
-Available tokens:
+show's name and press <b>Search</b> or Enter. Results include premiere
+years when available. Select a show and click <b>OK</b>.</li>
+<li><b>Season</b> &mdash; the app selects the first available season.
+Choosing a different season clears the current episode choices while
+the new list loads. Only positive-numbered seasons and episodes appear,
+in the order TVmaze returns them. Episode choices show the season, number,
+and title, as in <code>S02E07 - Episode Title</code>.</li>
+<li><b>Format</b> &mdash; use these tokens to build each new filename.
 <ul>
 <li><code>{show}</code> &mdash; show name</li>
 <li><code>{season}</code> &mdash; season number, e.g. <code>2</code></li>
-<li><code>{season_padded}</code> &mdash; zero-padded season, e.g. <code>02</code></li>
+<li><code>{season_padded}</code> &mdash; season number padded to at least
+two digits, e.g. <code>02</code></li>
 <li><code>{episode}</code> &mdash; episode number, e.g. <code>7</code></li>
-<li><code>{episode_padded}</code> &mdash; zero-padded episode, e.g. <code>07</code></li>
+<li><code>{episode_padded}</code> &mdash; episode number padded to at least
+two digits, e.g. <code>07</code></li>
 <li><code>{title}</code> &mdash; episode title</li>
-<li><code>{ext}</code> &mdash; original file extension, including the dot
-(e.g. <code>.mkv</code>)</li>
+<li><code>{ext}</code> &mdash; the original filename's last extension,
+including the dot, or empty if the file has no extension.
+For <code>recording.en.mkv</code>, this is <code>.mkv</code>.</li>
 </ul>
-The default format is <code>{episode_padded} {title}{ext}</code>, which
-produces names like <code>07 The One With The Reunion.mkv</code>.</li>
+The default format is <code>{episode_padded} {title}{ext}</code>.</li>
 </ol>
+<p>The search dialog or TV Show Renamer tab reports lookup failures and
+empty results. A season with no usable episodes shows an episode count
+of zero.</p>
 
 <h3>Assigning episodes to files</h3>
-<p>Every file in the folder gets its own row with an episode dropdown.
-Pick the matching episode for each file (or leave it set to
-<code>(Skip this file)</code> to exclude it). The <b>New Name</b> column
-updates live as you assign episodes or edit the format string, so you can
-check the result before renaming. File names are automatically cleaned of
-characters that aren't valid on the filesystem (such as <code>: * ? " &lt; &gt; |</code>).</p>
+<p>When episodes load for a newly selected show or season and the table
+already contains files, the app assigns the first returned episode to the
+first file, the second episode to the second file, and so on. Extra files
+stay on <code>(Skip this file)</code>.</p>
+<p>Use each row's dropdown to choose an episode or select
+<code>(Skip this file)</code> to leave its preview blank and skip it in the
+batch. The <b>New Name</b> preview updates as you change an assignment or
+edit the format.</p>
+<p>Click <b>Remove</b> to take a file out of the current table. The file
+stays on disk, and the app reassigns episodes to the remaining rows by
+position.</p>
+
+<h3>Filename cleanup</h3>
+<ul>
+<li>The app trims surrounding whitespace and trailing periods. It replaces
+characters with codes below 32 and <code>&lt;&gt;:"/\|?*</code> with
+underscores. With the default format, episode 7 titled
+<code>First: Contact?</code> becomes <code>07 First_ Contact_.mkv</code>
+for a <code>.mkv</code> file.</li>
+<li>Reserved device names before the first dot get a leading underscore,
+regardless of case. This applies to <code>CON</code>, <code>PRN</code>,
+<code>AUX</code>, <code>NUL</code>, <code>COM1</code> through
+<code>COM9</code>, and <code>LPT1</code> through <code>LPT9</code>.
+For example, <code>con.txt</code> becomes <code>_con.txt</code>.</li>
+<li>Names longer than 255 UTF-16 code units are shortened, and any
+trailing spaces or periods are removed again. A name that cleans up to
+an empty string becomes <code>unnamed</code>.</li>
+</ul>
 
 <h3>Renaming</h3>
-<p>Click <b>Rename Files</b> to rename every row that has an episode
-assigned. Rows still set to <code>(Skip this file)</code> are left alone.
-If a computed name is empty or a file with that name already exists, that
-row is reported as an error instead of being renamed, and the rest still
-proceed. The folder is rescanned afterward and a summary dialog reports
-how many files were renamed.</p>
+<p><b>Rename Files</b> is available when the table contains a file and
+an episode list is loaded with at least one episode. The app attempts
+assigned rows in table order and checks each target just before renaming.
+A target occupied by the original file or by an earlier rename in the
+batch is reported as <code>Target already exists</code>.</p>
+<p>The app continues after individual errors. It rescans the folder,
+brings back any files removed only from the table, and reassigns episodes
+by position. The <b>Rename Result</b> dialog lists the number of successful
+renames and any errors.</p>
 
 </body></html>
 )html");
